@@ -6,12 +6,15 @@ Reports common accessibility problems in Android XML layouts, Jetpack Compose co
     accessibility attributes, Compose semantics, audio APIs, and potentially problematic motion.
 </p>
 <p>
-    Animation findings cover excessive duration, abrupt transitions, and continuous or intense motion.
+    Animation findings cover Compose animation APIs and selected Android View APIs
+    (ObjectAnimator, ValueAnimator, and ViewPropertyAnimator), including excessive duration,
+    abrupt transitions, and continuous or intense motion.
     Each finding includes a recommendation for manual review because animation intent cannot be inferred safely in every case.
 </p>
 <p>
     Problems are reported directly on the relevant XML tag or Kotlin PSI element. Where a safe
     automatic correction is available, use the quick fix from the editor or the Accessibility Report tool window.
+    The report can preview safe changes before applying them to one issue, a file, selected files, or the whole project.
 </p>
 <!-- tooltip end -->
 </body>

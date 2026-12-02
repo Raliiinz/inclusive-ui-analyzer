@@ -1,4 +1,15 @@
-# IntelliJ Platform Plugin Template
+# Inclusive UI Analyzer
+
+Android Studio/IntelliJ IDEA plugin for static accessibility analysis of Android XML layouts,
+Jetpack Compose code, Kotlin audio APIs, and animation APIs.
+
+The plugin reports findings in the editor and in the `Accessibility Report` tool window. Safe
+QuickFixes support XML and Compose content descriptions, accessibility attributes, and touch
+target minimums. Animation and other ambiguous findings provide recommendations instead of
+automatic edits. Motion analysis covers Compose animation APIs and selected Android View APIs:
+`ObjectAnimator`, `ValueAnimator`, and `ViewPropertyAnimator`.
+
+## Plugin Template Reference
 
 [![Twitter Follow](https://img.shields.io/badge/follow-%40JBPlatform-1DA1F2?logo=twitter)](https://twitter.com/JBPlatform)
 [![Developers Forum](https://img.shields.io/badge/JetBrains%20Platform-Join-blue)][jb:forum]

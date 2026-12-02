@@ -10,8 +10,12 @@ object AccessibilityQuickFixFactory {
 
     fun create(issue: Issue): Array<LocalQuickFix> {
         return when (issue.code) {
-            IssueCode.MISSING_CONTENT_DESCRIPTION -> arrayOf(AddContentDescriptionQuickFix())
-            IssueCode.HIDDEN_FROM_ACCESSIBILITY -> arrayOf(RestoreImportantForAccessibilityQuickFix())
+            IssueCode.MISSING_CONTENT_DESCRIPTION -> {
+                if (issue.element is XmlTag) arrayOf(AddContentDescriptionQuickFix()) else emptyArray()
+            }
+            IssueCode.HIDDEN_FROM_ACCESSIBILITY -> {
+                if (issue.element is XmlTag) arrayOf(RestoreImportantForAccessibilityQuickFix()) else emptyArray()
+            }
             IssueCode.SMALL_TOUCH_TARGET -> {
                 if (issue.element is XmlTag) {
                     arrayOf(AddMinimumTouchTargetQuickFix())
@@ -21,7 +25,13 @@ object AccessibilityQuickFixFactory {
                     emptyArray()
                 }
             }
-            IssueCode.MISSING_TEXT_ALTERNATIVE -> arrayOf(AddComposeContentDescriptionQuickFix())
+            IssueCode.MISSING_TEXT_ALTERNATIVE -> {
+                if (issue.element is KtCallExpression) {
+                    arrayOf(AddComposeContentDescriptionQuickFix())
+                } else {
+                    emptyArray()
+                }
+            }
             else -> emptyArray()
         }
     }

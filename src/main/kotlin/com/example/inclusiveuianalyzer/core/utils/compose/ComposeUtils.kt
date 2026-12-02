@@ -10,14 +10,19 @@ object ComposeUtils {
     }
 
     fun findModifierChain(call: KtCallExpression): String? {
-        return call.valueArguments
+        val namedModifier = call.valueArguments
             .firstOrNull { it.getArgumentName()?.asName?.identifier == "modifier" }
             ?.getArgumentExpression()
             ?.text
-            ?: call.valueArguments
-                .mapNotNull(KtValueArgument::getArgumentExpression)
-                .map { it.text }
-                .find { it.contains("Modifier") }
+
+        if (namedModifier != null) return namedModifier
+
+        return call.valueArguments
+            .mapNotNull(KtValueArgument::getArgumentExpression)
+            .map { it.text.trim() }
+            .firstOrNull { expression ->
+                expression == "Modifier" || expression.startsWith("Modifier.")
+            }
     }
 
     fun containsSemantics(modifier: String?): Boolean {

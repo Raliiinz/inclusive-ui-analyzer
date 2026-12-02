@@ -29,18 +29,35 @@ class AddComposeTouchTargetQuickFix : LocalQuickFix {
         private const val SIZE_IN_PREFIX =
             "Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp)"
 
+        fun canApplyToCall(call: KtCallExpression): Boolean {
+            val modifierArgument = call.valueArguments.firstOrNull {
+                it.getArgumentName()?.asName?.identifier == "modifier"
+            } ?: return false
+            val modifierText = modifierArgument.getArgumentExpression()?.text?.trim() ?: return false
+            if (!modifierText.startsWith("Modifier")) return false
+            return !modifierText.contains("sizeIn(") &&
+                    !modifierText.contains("minimumInteractiveComponentSize()") &&
+                    !modifierText.contains("minimumTouchTargetSize()")
+        }
+
+        fun previewToCall(call: KtCallExpression): String? {
+            if (!canApplyToCall(call)) return null
+            val modifierText = call.valueArguments
+                .firstOrNull { it.getArgumentName()?.asName?.identifier == "modifier" }
+                ?.getArgumentExpression()
+                ?.text
+                ?.trim()
+                ?: return null
+            return "replace modifier with $SIZE_IN_PREFIX${modifierText.removePrefix("Modifier")}"
+        }
+
         fun applyToCall(project: Project, call: KtCallExpression): Boolean {
+            if (!canApplyToCall(call)) return false
             val modifierArgument = call.valueArguments.firstOrNull {
                 it.getArgumentName()?.asName?.identifier == "modifier"
             } ?: return false
             val modifierExpression = modifierArgument.getArgumentExpression() ?: return false
             val modifierText = modifierExpression.text.trim()
-            if (!modifierText.startsWith("Modifier")) return false
-            if (modifierText.contains("sizeIn(") ||
-                modifierText.contains("minimumInteractiveComponentSize()")
-            ) {
-                return false
-            }
 
             val file = call.containingKtFile
             if (!ensureImports(project, file)) return false

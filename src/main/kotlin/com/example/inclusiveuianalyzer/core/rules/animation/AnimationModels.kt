@@ -10,7 +10,9 @@ enum class AnimationKind(val label: String) {
     INFINITE_REPEATABLE("infiniteRepeatable"),
     REPEATABLE("repeatable"),
     INFINITE_TRANSITION("rememberInfiniteTransition"),
-    OBJECT_ANIMATOR("ObjectAnimator")
+    OBJECT_ANIMATOR("ObjectAnimator"),
+    VALUE_ANIMATOR("ValueAnimator"),
+    VIEW_PROPERTY_ANIMATOR("ViewPropertyAnimator")
 }
 
 data class AnimationInvocation(

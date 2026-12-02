@@ -8,6 +8,7 @@ import com.example.inclusiveuianalyzer.core.rules.AnalysisTarget
 import com.example.inclusiveuianalyzer.core.rules.BaseRule
 import com.intellij.psi.util.PsiTreeUtil
 import org.jetbrains.kotlin.psi.KtFile
+import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtNamedFunction
 
 class AudioUsageRule : BaseRule(
@@ -21,11 +22,27 @@ class AudioUsageRule : BaseRule(
         val functions = PsiTreeUtil.findChildrenOfType(file, KtNamedFunction::class.java).toList()
         val functionMap = buildFunctionMap(functions)
 
-        for (function in functions) {
+        val problematicFunctions = functions.filter { function ->
             val state = AudioUsageAnalyzer.analyze(function, functionMap)
-            if (state.hasAudio() && !state.hasAlternative()) {
-                issues.add(buildIssue(IssueCode.AUDIO_WITHOUT_ALTERNATIVE, buildMessage(function, state), function))
+            state.hasAudio() && !state.hasAlternative()
+        }
+        val problematicNames = problematicFunctions.mapNotNull { it.name }.toSet()
+        val nestedProblematicNames = problematicFunctions
+            .asSequence()
+            .flatMap { function ->
+                PsiTreeUtil.findChildrenOfType(function, KtCallExpression::class.java)
+                    .asSequence()
+                    .mapNotNull { call ->
+                        call.calleeExpression?.text?.substringAfterLast('.')
+                    }
             }
+            .filter { it in problematicNames }
+            .toSet()
+
+        for (function in problematicFunctions) {
+            if (function.name in nestedProblematicNames) continue
+            val state = AudioUsageAnalyzer.analyze(function, functionMap)
+            issues.add(buildIssue(IssueCode.AUDIO_WITHOUT_ALTERNATIVE, buildMessage(function, state), function))
         }
 
         return issues
