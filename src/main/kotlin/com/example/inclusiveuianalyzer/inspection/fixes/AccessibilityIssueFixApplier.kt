@@ -1,6 +1,10 @@
 package com.example.inclusiveuianalyzer.inspection.fixes
 
 import com.example.inclusiveuianalyzer.core.model.IssueCode
+import com.example.inclusiveuianalyzer.core.rules.compose.TextAlternativeAnalyzer
+import com.example.inclusiveuianalyzer.core.rules.xml.ContentDescriptionAnalyzer
+import com.example.inclusiveuianalyzer.core.rules.xml.ImportantForAccessibilityAnalyzer
+import com.example.inclusiveuianalyzer.core.rules.xml.TouchTargetSizeAnalyzer
 import com.example.inclusiveuianalyzer.report.ReportedIssue
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.project.Project
@@ -12,15 +16,20 @@ object AccessibilityIssueFixApplier {
     fun canApply(issue: ReportedIssue): Boolean {
         val element = issue.pointer.element
         return when {
-            element is XmlTag -> issue.code in setOf(
-                IssueCode.MISSING_CONTENT_DESCRIPTION,
-                IssueCode.HIDDEN_FROM_ACCESSIBILITY,
-                IssueCode.SMALL_TOUCH_TARGET
-            )
-            element is KtCallExpression -> issue.code in setOf(
-                IssueCode.MISSING_TEXT_ALTERNATIVE,
-                IssueCode.SMALL_TOUCH_TARGET
-            )
+            element is XmlTag -> when (issue.code) {
+                IssueCode.MISSING_CONTENT_DESCRIPTION -> ContentDescriptionAnalyzer.shouldReport(element)
+                IssueCode.HIDDEN_FROM_ACCESSIBILITY -> ImportantForAccessibilityAnalyzer.analyze(
+                    element.getAttributeValue("android:importantForAccessibility")
+                ) != null
+                IssueCode.SMALL_TOUCH_TARGET -> TouchTargetSizeAnalyzer.shouldReport(element)
+                else -> false
+            }
+            element is KtCallExpression -> when (issue.code) {
+                IssueCode.MISSING_TEXT_ALTERNATIVE -> TextAlternativeAnalyzer.analyze(element) != null &&
+                        AddComposeContentDescriptionQuickFix.canApplyToCall(element)
+                IssueCode.SMALL_TOUCH_TARGET -> AddComposeTouchTargetQuickFix.canApplyToCall(element)
+                else -> false
+            }
             else -> false
         }
     }

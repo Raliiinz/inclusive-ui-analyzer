@@ -2,6 +2,7 @@ package com.example.inclusiveuianalyzer.core.rules.audio
 
 import com.intellij.psi.util.PsiTreeUtil
 import org.jetbrains.kotlin.psi.KtCallExpression
+import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
 import org.jetbrains.kotlin.psi.KtNamedFunction
 
 object AudioUsageAnalyzer {
@@ -20,9 +21,12 @@ object AudioUsageAnalyzer {
 
         for (call in calls) {
 
-            val text = call.text
-
-            AudioApiDetector.detect(text)?.let {
+            val qualifiedText = (call.parent as? KtDotQualifiedExpression)
+                ?.takeIf { it.selectorExpression == call }
+                ?.text
+            val audioApi = AudioApiDetector.detect(call.text)
+                ?: qualifiedText?.let(AudioApiDetector::detect)
+            audioApi?.let {
                 state.audioCalls.add(it)
             }
             if (AudioApiDetector.isOutputOperation(call)) {

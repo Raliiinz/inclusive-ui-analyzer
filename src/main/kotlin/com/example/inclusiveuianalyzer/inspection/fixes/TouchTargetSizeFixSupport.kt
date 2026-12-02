@@ -6,7 +6,20 @@ import com.intellij.psi.xml.XmlTag
 
 object TouchTargetSizeFixSupport {
 
+    data class AttributeChange(
+        val name: String,
+        val value: String
+    )
+
     fun apply(tag: XmlTag): Boolean {
+        val changes = plan(tag)
+        changes.forEach { change ->
+            tag.setAttribute(change.name, change.value)
+        }
+        return changes.isNotEmpty()
+    }
+
+    fun plan(tag: XmlTag): List<AttributeChange> {
         val width = effectiveSize(
             tag.getAttributeValue("android:layout_width"),
             tag.getAttributeValue("android:minWidth"),
@@ -18,17 +31,24 @@ object TouchTargetSizeFixSupport {
             tag
         )
 
-        var changed = false
-        if (isTooSmall(width)) {
-            tag.setAttribute("android:minWidth", "${TouchTargetSizeAnalyzer.MinTouchTargetDp}dp")
-            changed = true
+        return buildList {
+            if (isTooSmall(width)) {
+                add(
+                    AttributeChange(
+                        "android:minWidth",
+                        "${TouchTargetSizeAnalyzer.MinTouchTargetDp}dp"
+                    )
+                )
+            }
+            if (isTooSmall(height)) {
+                add(
+                    AttributeChange(
+                        "android:minHeight",
+                        "${TouchTargetSizeAnalyzer.MinTouchTargetDp}dp"
+                    )
+                )
+            }
         }
-        if (isTooSmall(height)) {
-            tag.setAttribute("android:minHeight", "${TouchTargetSizeAnalyzer.MinTouchTargetDp}dp")
-            changed = true
-        }
-
-        return changed
     }
 
     private fun effectiveSize(value: String?, minimum: String?, tag: XmlTag): Float? {

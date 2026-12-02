@@ -1,6 +1,7 @@
 package com.example.inclusiveuianalyzer.report
 
 import com.example.inclusiveuianalyzer.core.model.Profile
+import com.example.inclusiveuianalyzer.inspection.fixes.AccessibilityFixPreview
 import com.example.inclusiveuianalyzer.inspection.fixes.AccessibilityIssueFixApplier
 import com.intellij.icons.AllIcons
 import com.intellij.openapi.Disposable
@@ -28,6 +29,7 @@ import javax.swing.event.TreeSelectionEvent
 import javax.swing.tree.DefaultMutableTreeNode
 import javax.swing.tree.DefaultTreeCellRenderer
 import javax.swing.tree.DefaultTreeModel
+import javax.swing.tree.TreePath
 import javax.swing.tree.TreeSelectionModel
 
 class AccessibilityReportPanel(
@@ -43,6 +45,7 @@ class AccessibilityReportPanel(
     private val detailsArea = JTextArea()
     private val summaryLabel = JBLabel("Analyzing project...")
     private val refreshButton = JButton("Refresh", AllIcons.Actions.Refresh)
+    private val previewFixButton = JButton("Preview Fix")
     private val applyFixButton = JButton("Apply Fix", AllIcons.Actions.QuickfixBulb)
     private val applyFileFixesButton = JButton("Fix File", AllIcons.Actions.QuickfixBulb)
     private val applySelectionFixesButton = JButton("Fix Selection", AllIcons.Actions.QuickfixBulb)
@@ -72,6 +75,12 @@ class AccessibilityReportPanel(
             logger.info("Manual refresh triggered from Accessibility Report panel")
             summaryLabel.text = "Refreshing analysis..."
             reportService.refreshReport()
+        }
+
+        previewFixButton.isEnabled = false
+        previewFixButton.addActionListener {
+            val issues = getIssuesForPreview()
+            detailsArea.text = AccessibilityFixPreview.render(issues)
         }
 
         applyFixButton.isEnabled = false
@@ -145,6 +154,7 @@ class AccessibilityReportPanel(
         panel.border = BorderFactory.createEmptyBorder(0, 0, 8, 0)
         panel.add(summaryLabel, BorderLayout.WEST)
         val actions = JBPanel<JBPanel<*>>(FlowLayout(FlowLayout.RIGHT, 8, 0))
+        actions.add(previewFixButton)
         actions.add(applyFixButton)
         actions.add(applyFileFixesButton)
         actions.add(applySelectionFixesButton)
@@ -189,17 +199,21 @@ class AccessibilityReportPanel(
 
     private fun renderReport(report: AnalysisReport) {
         logger.info("Rendering report in panel: ${report.issues.size} issues")
+        val expandedKeys = captureExpandedKeys()
+        val selectedKeys = captureSelectedKeys()
         treeRoot.removeAllChildren()
 
         if (report.isEmpty()) {
             logger.info("Report is empty, showing empty state")
             summaryLabel.text = "No accessibility issues found"
             applyFixButton.isEnabled = false
+            previewFixButton.isEnabled = false
             applyFileFixesButton.isEnabled = false
             applySelectionFixesButton.isEnabled = false
             applyAllFixesButton.isEnabled = false
             treeRoot.add(DefaultMutableTreeNode("No issues"))
             treeModel.reload()
+            tree.clearSelection()
             expandAll()
             return
         }
@@ -233,7 +247,7 @@ class AccessibilityReportPanel(
 
         summaryLabel.text = "Found ${report.issues.size} issues in $totalFiles files"
         treeModel.reload()
-        expandAll()
+        restoreTreeState(expandedKeys, selectedKeys)
         updateBulkActionButtons()
         logger.info("Report rendered successfully with ${report.issues.size} issues and $totalFiles files")
     }
@@ -241,6 +255,78 @@ class AccessibilityReportPanel(
     private fun expandAll() {
         for (row in 0 until tree.rowCount) {
             tree.expandRow(row)
+        }
+    }
+
+    private fun captureExpandedKeys(): Set<String> {
+        return (0 until tree.rowCount)
+            .asSequence()
+            .filter(tree::isExpanded)
+            .mapNotNull { row ->
+                tree.getPathForRow(row)
+                    ?.lastPathComponent
+                    ?.let { it as? DefaultMutableTreeNode }
+                    ?.let(::nodeKey)
+            }
+            .toSet()
+    }
+
+    private fun captureSelectedKeys(): Set<String> {
+        val keys = linkedSetOf<String>()
+        tree.selectionPaths.orEmpty().forEach { path ->
+            val node = path.lastPathComponent as? DefaultMutableTreeNode ?: return@forEach
+            nodeKey(node)?.let(keys::add)
+
+            if (node.userObject is ReportedIssue) {
+                (node.parent as? DefaultMutableTreeNode)
+                    ?.let(::nodeKey)
+                    ?.let(keys::add)
+            }
+        }
+        return keys
+    }
+
+    private fun restoreTreeState(expandedKeys: Set<String>, selectedKeys: Set<String>) {
+        if (expandedKeys.isEmpty()) {
+            expandAll()
+        } else {
+            findNodes { node -> nodeKey(node) in expandedKeys }
+                .forEach { node -> tree.expandPath(TreePath(node.path)) }
+        }
+
+        val selectedNodes = findNodes { node -> nodeKey(node) in selectedKeys }
+        val issueNodes = selectedNodes.filter { it.userObject is ReportedIssue }
+        val nodesToSelect = issueNodes.ifEmpty {
+            selectedNodes.filter { it.userObject is FileSummary || it.userObject is ProfileSummary }
+        }
+        if (nodesToSelect.isNotEmpty()) {
+            tree.selectionPaths = nodesToSelect
+                .map { node -> TreePath(node.path) }
+                .toTypedArray()
+        }
+    }
+
+    private fun findNodes(predicate: (DefaultMutableTreeNode) -> Boolean): List<DefaultMutableTreeNode> {
+        val result = mutableListOf<DefaultMutableTreeNode>()
+
+        fun visit(node: DefaultMutableTreeNode) {
+            if (predicate(node)) result += node
+            val children = node.children()
+            while (children.hasMoreElements()) {
+                visit(children.nextElement() as DefaultMutableTreeNode)
+            }
+        }
+
+        visit(treeRoot)
+        return result
+    }
+
+    private fun nodeKey(node: DefaultMutableTreeNode): String? {
+        return when (val value = node.userObject) {
+            is ProfileSummary -> "profile:${value.profile.name}"
+            is FileSummary -> "file:${value.fileName}"
+            is ReportedIssue -> "issue:${value.code}:${value.fileName}:${value.lineNumber ?: -1}"
+            else -> null
         }
     }
 
@@ -257,7 +343,8 @@ class AccessibilityReportPanel(
     private fun buildIssueDetails(issue: ReportedIssue): String {
         val line = issue.lineNumber?.let { "Line: $it\n" } ?: ""
         val quickFixText = if (AccessibilityIssueFixApplier.canApply(issue)) {
-            "Available actions: Apply Fix, Fix File, Fix Selection, Fix All Safe\nUndo: Cmd/Ctrl+Z\n"
+            "Available actions: Preview Fix, Apply Fix, Fix File, Fix Selection, Fix All Safe\n" +
+                    "Undo: Cmd/Ctrl+Z\n"
         } else {
             "Available actions: no automatic fix for this issue yet\n"
         }
@@ -343,10 +430,20 @@ class AccessibilityReportPanel(
         val currentFileIssues = getIssuesForCurrentFile()
         val selectedIssues = getIssuesFromSelection()
         val allIssues = reportService.getReport().issues
+        val previewIssues = getIssuesForPreview()
 
+        previewFixButton.isEnabled = previewIssues.any(AccessibilityIssueFixApplier::canApply)
         applyFileFixesButton.isEnabled = currentFileIssues.any(AccessibilityIssueFixApplier::canApply)
         applySelectionFixesButton.isEnabled = selectedIssues.any(AccessibilityIssueFixApplier::canApply)
         applyAllFixesButton.isEnabled = allIssues.any(AccessibilityIssueFixApplier::canApply)
+    }
+
+    private fun getIssuesForPreview(): List<ReportedIssue> {
+        val selectedIssues = getIssuesFromSelection()
+        if (selectedIssues.isNotEmpty()) {
+            return selectedIssues
+        }
+        return getIssuesForCurrentFile()
     }
 
     private fun issueKey(issue: ReportedIssue): String {

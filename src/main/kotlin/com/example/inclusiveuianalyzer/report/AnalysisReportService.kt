@@ -2,13 +2,18 @@ package com.example.inclusiveuianalyzer.report
 
 import com.example.inclusiveuianalyzer.core.engine.AnalyzerEngineHolder
 import com.intellij.ide.highlighter.XmlFileType
+import com.intellij.openapi.Disposable
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.diagnostic.Logger
+import com.intellij.openapi.editor.EditorFactory
+import com.intellij.openapi.editor.event.DocumentEvent
+import com.intellij.openapi.editor.event.DocumentListener
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.project.DumbService
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.progress.ProgressManager
+import com.intellij.openapi.roots.ProjectFileIndex
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.openapi.wm.ToolWindowManager
 import com.intellij.psi.PsiManager
@@ -16,18 +21,31 @@ import com.intellij.psi.SmartPointerManager
 import com.intellij.psi.search.FileTypeIndex
 import com.intellij.psi.search.FilenameIndex
 import com.intellij.psi.search.GlobalSearchScope
+import com.intellij.util.Alarm
 import java.util.concurrent.CopyOnWriteArrayList
 
 @Service(Service.Level.PROJECT)
-class AnalysisReportService(private val project: Project) {
+class AnalysisReportService(private val project: Project) : Disposable {
 
     private val logger = Logger.getInstance(AnalysisReportService::class.java)
 
     private val engine = AnalyzerEngineHolder.instance
     private val listeners = CopyOnWriteArrayList<(AnalysisReport) -> Unit>()
+    private val refreshAlarm = Alarm(Alarm.ThreadToUse.POOLED_THREAD, this)
+    private val documentListener = object : DocumentListener {
+        override fun documentChanged(event: DocumentEvent) {
+            val file = FileDocumentManager.getInstance().getFile(event.document) ?: return
+            if (!isRelevantFile(file)) return
+            scheduleRefresh()
+        }
+    }
 
     @Volatile
     private var currentReport: AnalysisReport = AnalysisReport()
+
+    init {
+        EditorFactory.getInstance().eventMulticaster.addDocumentListener(documentListener, this)
+    }
 
     fun getReport(): AnalysisReport = currentReport
 
@@ -37,6 +55,21 @@ class AnalysisReportService(private val project: Project) {
 
     fun removeListener(listener: (AnalysisReport) -> Unit) {
         listeners.remove(listener)
+    }
+
+    private fun scheduleRefresh() {
+        if (project.isDisposed) return
+
+        refreshAlarm.cancelAllRequests()
+        refreshAlarm.addRequest({
+            logger.info("Document changed. Scheduling automatic accessibility report refresh")
+            refreshReport()
+        }, 500)
+    }
+
+    private fun isRelevantFile(file: VirtualFile): Boolean {
+        return ProjectFileIndex.getInstance(project).isInContent(file) &&
+                file.extension in setOf("kt", "xml")
     }
 
     fun refreshReport() {
@@ -118,5 +151,10 @@ class AnalysisReportService(private val project: Project) {
             lineNumber = lineNumber,
             pointer = SmartPointerManager.getInstance(project).createSmartPsiElementPointer(element)
         )
+    }
+
+    override fun dispose() {
+        refreshAlarm.cancelAllRequests()
+        listeners.clear()
     }
 }
