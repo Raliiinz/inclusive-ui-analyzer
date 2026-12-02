@@ -47,8 +47,10 @@ object ComposeTouchTargetSizeAnalyzer {
 
         val width = uniformSize.find(modifier)?.groupValues?.get(1)?.toFloatOrNull()
             ?: widthSize.find(modifier)?.groupValues?.get(1)?.toFloatOrNull()
+            ?: minWidthSize.find(modifier)?.groupValues?.get(1)?.toFloatOrNull()
         val height = uniformSize.find(modifier)?.groupValues?.get(1)?.toFloatOrNull()
             ?: heightSize.find(modifier)?.groupValues?.get(1)?.toFloatOrNull()
+            ?: minHeightSize.find(modifier)?.groupValues?.get(1)?.toFloatOrNull()
 
         return isTooSmall(width) || isTooSmall(height)
     }

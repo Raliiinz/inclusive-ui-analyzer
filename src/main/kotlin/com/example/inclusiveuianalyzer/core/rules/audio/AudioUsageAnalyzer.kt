@@ -1,8 +1,12 @@
 package com.example.inclusiveuianalyzer.core.rules.audio
 
+import com.intellij.psi.PsiMethod
+import com.intellij.psi.PsiVariable
 import com.intellij.psi.util.PsiTreeUtil
 import org.jetbrains.kotlin.psi.KtCallExpression
 import org.jetbrains.kotlin.psi.KtDotQualifiedExpression
+import org.jetbrains.kotlin.psi.KtParameter
+import org.jetbrains.kotlin.psi.KtProperty
 import org.jetbrains.kotlin.psi.KtNamedFunction
 
 object AudioUsageAnalyzer {
@@ -26,6 +30,7 @@ object AudioUsageAnalyzer {
                 ?.text
             val audioApi = AudioApiDetector.detect(call.text)
                 ?: qualifiedText?.let(AudioApiDetector::detect)
+                ?: detectReceiverAudioApi(call)
             audioApi?.let {
                 state.audioCalls.add(it)
             }
@@ -45,5 +50,24 @@ object AudioUsageAnalyzer {
         }
 
         return state
+    }
+
+    private fun detectReceiverAudioApi(call: KtCallExpression): String? {
+        val receiver = (call.parent as? KtDotQualifiedExpression)
+            ?.takeIf { it.selectorExpression == call }
+            ?.receiverExpression
+            ?: return null
+
+        val resolved = receiver.references.firstOrNull()?.resolve()
+            ?: receiver.lastChild?.references?.firstOrNull()?.resolve()
+        val typeText = when (resolved) {
+            is KtParameter -> resolved.typeReference?.text
+            is KtProperty -> resolved.typeReference?.text
+            is PsiVariable -> resolved.type.canonicalText
+            is PsiMethod -> resolved.returnType?.canonicalText
+            else -> null
+        }
+
+        return AudioApiDetector.detect(typeText)
     }
 }

@@ -1,11 +1,11 @@
 <idea-plugin>
-    <id>com.example.inclusive-ui-analyzer</id>
+    <id>com.raliiinz.inclusive-ui-analyzer</id>
     <name>Inclusive UI Analyzer</name>
     <version>1.0.0</version>
-    <vendor email="support@yourcompany.com" url="https://www.yourcompany.com">YourCompany</vendor>
+    <vendor url="https://github.com/Raliiinz/inclusive-ui-analyzer">Raliiinz</vendor>
 
     <description><![CDATA[
-      Analyzes Android UI for accessibility issues
+      Static accessibility analysis for Android XML layouts and Kotlin Compose code.
     ]]></description>
 
     <change-notes><![CDATA[
@@ -31,8 +31,10 @@
         <localInspection
                 language="XML"
                 groupPath="Android"
-                groupName="Accessibility"
-                displayName="Inclusive UI Analysis"
+                groupBundle="messages.InclusiveUiBundle"
+                groupKey="inspection.group.accessibility"
+                bundle="messages.InclusiveUiBundle"
+                key="inspection.display.name"
                 shortName="InclusiveUIXml"
                 implementationClass="com.example.inclusiveuianalyzer.inspection.InclusiveAccessibilityInspection"
                 level="WARNING"
@@ -41,8 +43,10 @@
         <localInspection
                 language="kotlin"
                 groupPath="Android"
-                groupName="Accessibility"
-                displayName="Inclusive UI Analysis"
+                groupBundle="messages.InclusiveUiBundle"
+                groupKey="inspection.group.accessibility"
+                bundle="messages.InclusiveUiBundle"
+                key="inspection.display.name"
                 shortName="InclusiveUIKotlin"
                 implementationClass="com.example.inclusiveuianalyzer.inspection.InclusiveAccessibilityInspection"
                 level="WARNING"
