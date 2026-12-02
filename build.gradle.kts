@@ -1,3 +1,5 @@
+import org.jetbrains.intellij.platform.gradle.IntelliJPlatformType
+
 plugins {
     id("java")
     id("org.jetbrains.kotlin.jvm") version "2.3.0"
@@ -35,9 +37,14 @@ intellijPlatform {
             sinceBuild = "242"
             untilBuild = "253.*"
         }
-        description = "Accessibility analyzer for Android UI"
+        description = "Static accessibility analysis for Android XML layouts and Kotlin Compose code."
     }
     buildSearchableOptions = false
+    pluginVerification {
+        ides {
+            create(IntelliJPlatformType.IntellijIdeaCommunity, "2024.2.4")
+        }
+    }
 }
 
 tasks {
