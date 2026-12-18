@@ -9,4 +9,27 @@
     <string name="details_title">Sample details</string>
     <string name="details_message">This dialog contains only test content.</string>
     <string name="close_details">Close</string>
+    <string name="tts_experiment">TTS experiment</string>
+    <string name="tts_engine_label">TalkBack Lab TTS</string>
+    <string name="tts_lab_scope">Use only a test emulator and sample data. Requests stay in memory. TalkBack capture stops when you leave the sample screen.</string>
+    <string name="tts_run_control">Run synthesis control</string>
+    <string name="tts_probe_idle">Control not started.</string>
+    <string name="tts_probe_running">Running control with TalkBack Lab TTS.</string>
+    <string name="tts_probe_done">Control playback completed.</string>
+    <string name="tts_probe_unavailable">Could not connect to TalkBack Lab TTS.</string>
+    <string name="tts_probe_failed">Control failed (TTS error %1$d). See the request below.</string>
+    <string name="tts_probe_stopped">Control playback was stopped.</string>
+    <string name="tts_probe_timeout">Control playback did not finish in time.</string>
+    <string name="tts_probe_voice_missing">Control failed (TTS error %1$d). Install the offline English (United States) voice in the Google text-to-speech settings.</string>
+    <string name="tts_capture_samples">Capture TalkBack on sample screen for 90 seconds</string>
+    <string name="tts_refresh_requests">Refresh requests</string>
+    <string name="tts_clear_requests">Clear requests</string>
+    <string name="tts_no_requests">No captured requests.</string>
+    <string name="tts_source_control">Control</string>
+    <string name="tts_source_talkback">TalkBack</string>
+    <string name="tts_request_received">Received</string>
+    <string name="tts_request_synthesized">Synthesized: %1$d PCM bytes</string>
+    <string name="tts_request_stopped">Stopped</string>
+    <string name="tts_request_failed">Failed: %1$d</string>
+    <string name="tts_request_row">#%1$d %2$s: %3$s\n%4$s</string>
 </resources>
