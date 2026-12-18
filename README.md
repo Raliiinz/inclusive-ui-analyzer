@@ -9,6 +9,9 @@ target minimums. Animation and other ambiguous findings provide recommendations 
 automatic edits. Motion analysis covers Compose animation APIs and selected Android View APIs:
 `ObjectAnimator`, `ValueAnimator`, and `ViewPropertyAnimator`.
 
+The separate [TalkBack lab](talkback-lab/README.md) provides a controlled Android app and a manual
+protocol for observing runtime accessibility announcements. It is not part of the plugin build.
+
 ## Plugin Template Reference
 
 [![Twitter Follow](https://img.shields.io/badge/follow-%40JBPlatform-1DA1F2?logo=twitter)](https://twitter.com/JBPlatform)

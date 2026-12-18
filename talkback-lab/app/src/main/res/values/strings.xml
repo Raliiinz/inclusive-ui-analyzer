@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TalkBack Lab</string>
+    <string name="sample_heading">Accessibility samples</string>
+    <string name="open_details">Open sample details</string>
+    <string name="mark_reviewed">Mark sample as reviewed</string>
+    <string name="sample_code_label">Sample code</string>
+    <string name="sample_code_hint">For example, DEMO</string>
+    <string name="details_title">Sample details</string>
+    <string name="details_message">This dialog contains only test content.</string>
+    <string name="close_details">Close</string>
+</resources>
