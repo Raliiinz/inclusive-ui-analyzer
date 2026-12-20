@@ -9,9 +9,9 @@ target minimums. Animation and other ambiguous findings provide recommendations 
 automatic edits. Motion analysis covers Compose animation APIs and selected Android View APIs:
 `ObjectAnimator`, `ValueAnimator`, and `ViewPropertyAnimator`.
 
-The separate [TalkBack lab](talkback-lab/README.md) provides a controlled Android app, a manual
-test protocol, and an experimental TTS engine for observing TalkBack synthesis requests. It is
-not part of the plugin build.
+The separate [TalkBack lab](talkback-lab/README.md) provides a controlled Android app and a test
+TTS engine. It can export speech requests, screen structure, and possible focus matches as JSON.
+It is not part of the plugin build.
 
 ## Plugin Template Reference
 
