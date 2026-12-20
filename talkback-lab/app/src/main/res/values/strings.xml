@@ -11,7 +11,7 @@
     <string name="close_details">Close</string>
     <string name="tts_experiment">TTS experiment</string>
     <string name="tts_engine_label">TalkBack Lab TTS</string>
-    <string name="tts_lab_scope">Use only a test emulator and sample data. Requests stay in memory. TalkBack capture stops when you leave the sample screen.</string>
+    <string name="tts_lab_scope">Use only a test emulator and sample data. Captures stay in memory until you save JSON. Capture stops when you leave the sample screen.</string>
     <string name="tts_run_control">Run synthesis control</string>
     <string name="tts_probe_idle">Control not started.</string>
     <string name="tts_probe_running">Running control with TalkBack Lab TTS.</string>
@@ -32,4 +32,15 @@
     <string name="tts_request_stopped">Stopped</string>
     <string name="tts_request_failed">Failed: %1$d</string>
     <string name="tts_request_row">#%1$d %2$s: %3$s\n%4$s</string>
+    <string name="node_observer_label">TalkBack Lab: screen observer</string>
+    <string name="node_observer_description">Reads the test screen in TalkBack Lab during an explicitly started capture. It does not control the screen or collect nodes from other apps.</string>
+    <string name="node_observer_on">Screen observer enabled.</string>
+    <string name="node_observer_off">Screen observer off. Enable TalkBack Lab: screen observer in Accessibility settings to collect nodes and match focus.</string>
+    <string name="protocol_accessibility_settings">Open accessibility settings</string>
+    <string name="protocol_save_json">Save protocol JSON</string>
+    <string name="protocol_summary">Screen nodes: %1$d / Focus events: %2$d / Candidate matches: %3$d</string>
+    <string name="protocol_focus_candidate">Possible element: %1$s (%2$d ms after focus event)</string>
+    <string name="protocol_no_data">There is no captured data to save yet.</string>
+    <string name="protocol_saved">Protocol JSON saved.</string>
+    <string name="protocol_save_failed">Could not save the protocol to the selected location.</string>
 </resources>

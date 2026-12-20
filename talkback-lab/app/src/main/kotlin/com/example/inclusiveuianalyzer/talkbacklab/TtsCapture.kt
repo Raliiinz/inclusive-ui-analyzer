@@ -14,6 +14,9 @@ internal object TtsCapture {
         val id: Long,
         val source: Source,
         val text: String,
+        val receivedAt: CaptureTime,
+        val screenSegment: Long?,
+        val completedAt: CaptureTime? = null,
         val status: Status = Status.RECEIVED,
         val pcmBytes: Int = 0,
         val errorCode: Int? = null
@@ -21,38 +24,79 @@ internal object TtsCapture {
 
     private const val CAPTURE_MILLIS = 90_000L
     private const val MAX_REQUESTS = 40
+    private const val MAX_FOCUS_EVENTS = 120
     private val requests = ArrayDeque<Request>()
+    private val focusEvents = ArrayDeque<FocusEvent>()
     private var nextId = 0L
+    private var nextFocusEventId = 0L
+    private var startedAt: CaptureTime? = null
     private var captureUntil = 0L
-    private var sampleHasFocus = false
+    private var screenSegment = 0L
+    private var sampleFocusedSince: Long? = null
+    private var screen: ScreenSnapshot? = null
 
     @Synchronized
     fun armTalkBack() {
         requests.removeAll { it.source == Source.TALKBACK }
+        focusEvents.clear()
+        screen = null
+        startedAt = CaptureTime.now()
         captureUntil = SystemClock.elapsedRealtime() + CAPTURE_MILLIS
     }
 
     @Synchronized
     fun setSampleFocus(hasFocus: Boolean) {
-        sampleHasFocus = hasFocus
+        if (hasFocus && sampleFocusedSince == null) {
+            sampleFocusedSince = SystemClock.uptimeMillis()
+            screenSegment++
+        } else if (!hasFocus) {
+            sampleFocusedSince = null
+        }
     }
 
     @Synchronized
     fun stopTalkBack() {
         captureUntil = 0L
-        sampleHasFocus = false
+        sampleFocusedSince = null
     }
 
     @Synchronized
     fun isAcceptingTalkBack(): Boolean =
-        sampleHasFocus && SystemClock.elapsedRealtime() < captureUntil
+        sampleFocusedSince != null && SystemClock.elapsedRealtime() < captureUntil
+
+    @Synchronized
+    fun acceptsScreenEvent(eventUptimeMillis: Long): Boolean {
+        val focusStart = sampleFocusedSince ?: return false
+        val runStart = startedAt ?: return false
+        return isAcceptingTalkBack() && eventUptimeMillis >= maxOf(focusStart, runStart.uptimeMillis)
+    }
+
+    @Synchronized
+    fun hasScreen(): Boolean = screen != null
+
+    @Synchronized
+    fun recordScreen(
+        snapshot: ScreenSnapshot,
+        occurredAt: CaptureTime,
+        kind: FocusEventKind?,
+        node: ScreenNode?
+    ) {
+        if (!acceptsScreenEvent(occurredAt.uptimeMillis)) return
+        screen = snapshot
+        if (kind != null) {
+            if (focusEvents.size == MAX_FOCUS_EVENTS) focusEvents.removeFirst()
+            focusEvents.addLast(FocusEvent(++nextFocusEventId, occurredAt, snapshot.windowId, screenSegment, kind, node))
+        }
+    }
 
     @Synchronized
     fun accept(source: Source, text: CharSequence): Long? {
         if (source == Source.TALKBACK && !isAcceptingTalkBack()) return null
         if (requests.size == MAX_REQUESTS) requests.removeFirst()
         val id = ++nextId
-        requests.addLast(Request(id, source, text.toString()))
+        requests.addLast(
+            Request(id, source, text.toString(), CaptureTime.now(), screenSegment.takeIf { source == Source.TALKBACK })
+        )
         return id
     }
 
@@ -61,6 +105,7 @@ internal object TtsCapture {
         val index = requests.indexOfFirst { it.id == id }
         if (index >= 0) {
             requests[index] = requests[index].copy(
+                completedAt = CaptureTime.now(),
                 status = status,
                 pcmBytes = pcmBytes,
                 errorCode = errorCode
@@ -69,11 +114,14 @@ internal object TtsCapture {
     }
 
     @Synchronized
-    fun snapshot(): List<Request> = requests.toList()
+    fun protocol(): CaptureProtocol = CaptureProtocol(startedAt, requests.toList(), screen, focusEvents.toList())
 
     @Synchronized
     fun clear() {
         stopTalkBack()
         requests.clear()
+        focusEvents.clear()
+        startedAt = null
+        screen = null
     }
 }
